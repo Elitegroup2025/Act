@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Протокол приёма‑передачи автомобиля</title>
+  <meta name="theme-color" content="#111111">
+  <style>
+    :root{--gap:12px;--muted:#64748b}
+    body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:#f6f7fb;margin:0;color:#0f172a}
+    .container{max-width:1100px;margin:24px auto;padding:0 16px;display:grid;gap:16px;grid-template-columns:1fr 1fr}
+    .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.04)}
+    .card>.hd{padding:12px 14px;border-bottom:1px solid #e5e7eb;font-weight:700}
+    .card>.bd{padding:14px}
+    .row{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--gap)}
+    .col-12{grid-column:span 12}.col-6{grid-column:span 6}.col-4{grid-column:span 4}.col-3{grid-column:span 3}
+    label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+    input,textarea,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
+    textarea{resize:vertical}
+    .muted{color:var(--muted)}
+    .btns{display:flex;gap:8px;flex-wrap:wrap}
+    button{border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:10px 12px;cursor:pointer}
+    button.primary{background:#0f172a;color:#fff;border-color:#0f172a}
+    .preview{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:16px}
+    .checkbox-grid{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
+    .damage{position:relative;border:1px solid #cbd5e1;border-radius:14px;overflow:hidden}
+    .damage img{display:block;width:100%;height:auto}
+    .damage canvas{position:absolute;inset:0;cursor:crosshair}
+    .sign{border:1px dashed #94a3b8;border-radius:10px;height:90px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px}
+    @media print{.no-print{display:none!important} body{background:#fff} .page{page-break-inside:avoid} .container{grid-template-columns:1fr}}
+  </style>
+  <!-- CDN libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div class="container">
+  <!-- ФОРМА -->
+  <div class="card">
+    <div class="hd">Форма протокола</div>
+    <div class="bd">
+      <div class="row">
+        <div class="col-6"><label>Номер</label><input id="actNo" placeholder="2025-0001"/></div>
+        <div class="col-3"><label>Дата</label><input id="date" type="date"/></div>
+        <div class="col-3"><label>Время</label><input id="time" type="time"/></div>
+      </div>
+      <div class="row">
+        <div class="col-12"><label>Водитель</label><input id="driver" placeholder="ФИО"/></div>
+      </div>
+      <div class="row">
+        <div class="col-4"><label>Марка</label><input id="brand" placeholder="Scania"/></div>
+        <div class="col-4"><label>Модель</label><input id="model" placeholder="R500"/></div>
+        <div class="col-4"><label>Рег. номер</label><input id="reg" placeholder="A000AA"/></div>
+        <div class="col-4"><label>Пробег, км</label><input id="odo" type="number"/></div>
+        <div class="col-4"><label>VIN</label><input id="vin"/></div>
+        <div class="col-4"><label>Год выпуска</label><input id="year"/></div>
+      </div>
+
+      <h4 style="margin:14px 0 6px">Комплектность (ДА/НЕТ и, при необходимости, количество)</h4>
+      <div class="grid" style="gap:10px">
+        <div class="checkbox-grid"><span>Регистрационный документ на авто</span><label class="muted">ДА <input type="radio" name="doc" value="yes"></label><label class="muted">НЕТ <input type="radio" name="doc" value="no"></label></div>
+        <div class="checkbox-grid"><span>Ключи автомобиля</span><input id="keysCar" type="number" min="0" placeholder="шт"/><label class="muted">Есть <input type="checkbox" id="keysCarHas"></label></div>
+        <div class="checkbox-grid"><span>Ключи к бакам</span><input id="keysTank" type="number" min="0" placeholder="шт"/><label class="muted">Есть <input type="checkbox" id="keysTankHas"></label></div>
+        <div class="checkbox-grid"><span>Лицензия</span><label class="muted">ДА <input type="radio" name="lic" value="yes"></label><label class="muted">НЕТ <input type="radio" name="lic" value="no"></label></div>
+        <div class="checkbox-grid"><span>Аварийный треугольник</span><label class="muted">ДА <input type="radio" name="tri" value="yes"></label><label class="muted">НЕТ <input type="radio" name="tri" value="no"></label></div>
+        <div class="checkbox-grid"><span>Домкрат + монтировка</span><label class="muted">ДА <input type="radio" name="jack" value="yes"></label><label class="muted">НЕТ <input type="radio" name="jack" value="no"></label></div>
+        <div class="checkbox-grid"><span>Комплект ключей</span><label class="muted">ДА <input type="radio" name="tools" value="yes"></label><label class="muted">НЕТ <input type="radio" name="tools" value="no"></label></div>
+        <div class="checkbox-grid"><span>Эл. кабель 15‑15</span><label class="muted">ДА <input type="radio" name="c1515" value="yes"></label><label class="muted">НЕТ <input type="radio" name="c1515" value="no"></label></div>
+        <div class="checkbox-grid"><span>Эл. кабель 15‑7+7</span><label class="muted">ДА <input type="radio" name="c1577" value="yes"></label><label class="muted">НЕТ <input type="radio" name="c1577" value="no"></label></div>
+        <div class="checkbox-grid"><span>Кабель ABS</span><label class="muted">ДА <input type="radio" name="abs" value="yes"></label><label class="muted">НЕТ <input type="radio" name="abs" value="no"></label></div>
+        <div class="checkbox-grid"><span>Регистратор</span><label class="muted">ДА <input type="radio" name="dvr" value="yes"></label><label class="muted">НЕТ <input type="radio" name="dvr" value="no"></label></div>
+        <div class="checkbox-grid"><span>Цепи</span><label class="muted">ДА <input type="radio" name="chains" value="yes"></label><label class="muted">НЕТ <input type="radio" name="chains" value="no"></label></div>
+        <div class="checkbox-grid"><span>Кабель для гидроборта</span><label class="muted">ДА <input type="radio" name="lift" value="yes"></label><label class="muted">НЕТ <input type="radio" name="lift" value="no"></label></div>
+        <div class="checkbox-grid"><span>Иное</span><input id="other" placeholder="что именно"/></div>
+        <div class="checkbox-grid"><span>Топливные/сервисные карты</span><label class="muted">ДА <input type="radio" name="cards" value="yes"></label><label class="muted">НЕТ <input type="radio" name="cards" value="no"></label></div>
+        <div class="checkbox-grid"><span>UTA</span><label class="muted">ДА <input type="radio" name="uta" value="yes"></label><label class="muted">НЕТ <input type="radio" name="uta" value="no"></label></div>
+        <div class="checkbox-grid"><span>Навигация, комплект</span><label class="muted">ДА <input type="radio" name="nav" value="yes"></label><label class="muted">НЕТ <input type="radio" name="nav" value="no"></label></div>
+        <div class="checkbox-grid"><span>Телефон, комплект</span><label class="muted">ДА <input type="radio" name="phone" value="yes"></label><label class="muted">НЕТ <input type="radio" name="phone" value="no"></label></div>
+        <div class="checkbox-grid"><span>Ботинки рабочие</span><label class="muted">ДА <input type="radio" name="boots" value="yes"></label><label class="muted">НЕТ <input type="radio" name="boots" value="no"></label></div>
+        <div class="checkbox-grid"><span>Куртка рабочая</span><label class="muted">ДА <input type="radio" name="jacket" value="yes"></label><label class="muted">НЕТ <input type="radio" name="jacket" value="no"></label></div>
+        <div class="checkbox-grid"><span>Штаны рабочие</span><label class="muted">ДА <input type="radio" name="pants" value="yes"></label><label class="muted">НЕТ <input type="radio" name="pants" value="no"></label></div>
+      </div>
+
+      <h4 style="margin:16px 0 6px">Схема повреждений (по желанию загрузите фото/схему)</h4>
+      <input class="no-print" id="imgFile" type="file" accept="image/*"/>
+      <div class="damage" id="damageWrap">
+        <img id="damageImg" alt="Схема ТС" src=""/>
+        <canvas id="damageCanvas"></canvas>
+      </div>
+      <div class="no-print" style="display:flex;gap:10px;align-items:center;margin-top:8px">
+        <label>Толщина линии</label>
+        <input id="pen" type="range" min="1" max="12" value="3" style="width:160px"/>
+        <button id="clear">Очистить пометки</button>
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <div class="col-12"><label>Доп. комментарии</label><textarea id="notes" rows="3" placeholder="..."></textarea></div>
+      </div>
+
+      <div class="btns no-print" style="margin-top:12px">
+        <button id="fill">Заполнить примером</button>
+        <button id="makepdf" class="primary">Скачать PDF</button>
+        <button id="print">Печать</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ПРЕВЬЮ для PDF -->
+  <div class="preview page" id="preview">
+    <h2 style="text-align:center;margin:4px 0">Протокол приёма‑передачи автомобиля</h2>
+    <div class="muted" id="numline" style="text-align:center;margin-bottom:8px"></div>
+    <div><b>Водитель:</b> <span id="p_driver"></span></div>
+    <div><b>ТС:</b> <span id="p_vehicle"></span> • <b>VIN:</b> <span id="p_vin"></span> • <b>Рег.№:</b> <span id="p_reg"></span> • <b>Пробег:</b> <span id="p_odo"></span> • <b>Год:</b> <span id="p_year"></span></div>
+
+    <h4 style="margin:10px 0 4px">Комплектность</h4>
+    <div id="p_checklist" class="grid" style="gap:4px"></div>
+
+    <h4 style="margin:10px 0 4px">Схема повреждений</h4>
+    <div id="p_damage"></div>
+
+    <div style="display:flex;gap:16px;margin-top:12px;align-items:flex-start">
+      <div id="qrcode"></div>
+      <small class="muted">QR‑код содержит JSON со всеми полями акта для быстрой проверки.</small>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px">
+      <div class="sign">Подпись передающей стороны</div>
+      <div class="sign">Подпись принимающей стороны</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = (id)=>document.getElementById(id);
+  const els = { actNo: $('actNo'), date:$('date'), time:$('time'), driver:$('driver'), brand:$('brand'), model:$('model'), reg:$('reg'), odo:$('odo'), vin:$('vin'), year:$('year'), other:$('other'),
+    keysCar:$('keysCar'), keysCarHas:$('keysCarHas'), keysTank:$('keysTank'), keysTankHas:$('keysTankHas'),
+    imgFile:$('imgFile'), damageWrap:$('damageWrap'), damageImg:$('damageImg'), damageCanvas:$('damageCanvas'), pen:$('pen'), clear:$('clear'),
+    notes:$('notes'),
+    preview:$('preview'), p_driver:$('p_driver'), p_vehicle:$('p_vehicle'), p_vin:$('p_vin'), p_reg:$('p_reg'), p_odo:$('p_odo'), p_year:$('p_year'), p_checklist:$('p_checklist'), p_damage:$('p_damage'), numline:$('numline'),
+    fill:$('fill'), makepdf:$('makepdf'), print:$('print'), qrcodeBox:$('qrcode') };
+
+  // Рисование на схеме
+  let isDrawing=false; let penSize=3; const ctx=els.damageCanvas.getContext('2d');
+  function resizeCanvas(){ const r=els.damageWrap.getBoundingClientRect(); els.damageCanvas.width=r.width; els.damageCanvas.height=r.height; }
+  new ResizeObserver(resizeCanvas).observe(els.damageWrap);
+  els.pen.addEventListener('input', e=>penSize=+e.target.value);
+  els.clear.addEventListener('click', ()=>ctx.clearRect(0,0,els.damageCanvas.width,els.damageCanvas.height));
+  function pos(e){ const r=els.damageCanvas.getBoundingClientRect(); const t=e.touches?e.touches[0]:e; return {x:t.clientX-r.left,y:t.clientY-r.top};}
+  function start(e){ isDrawing=true; const p=pos(e); ctx.strokeStyle='#ff1a1a'; ctx.lineWidth=penSize; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(p.x,p.y);} 
+  function move(e){ if(!isDrawing) return; const p=pos(e); ctx.lineTo(p.x,p.y); ctx.stroke();}
+  function end(){ isDrawing=false; }
+  ['mousedown','touchstart'].forEach(ev=>els.damageCanvas.addEventListener(ev, e=>{start(e); e.preventDefault();}));
+  ['mousemove','touchmove'].forEach(ev=>els.damageCanvas.addEventListener(ev, e=>{move(e); e.preventDefault();}));
+  ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev=>els.damageCanvas.addEventListener(ev, end));
+  els.imgFile.addEventListener('change', e=>{ const f=e.target.files?.[0]; if(!f) return; const url=URL.createObjectURL(f); els.damageImg.src=url; els.damageImg.onload=()=>{resizeCanvas(); URL.revokeObjectURL(url);} });
+
+  function collectData(){
+    const yesno = (name)=>{ const yes=document.querySelector(`input[name="${name}"][value="yes"]:checked`); const no=document.querySelector(`input[name="${name}"][value="no"]:checked`); return yes?"ДА":(no?"НЕТ":""); };
+    return {
+      actNumber: els.actNo.value.trim(), date: els.date.value, time: els.time.value,
+      driver: els.driver.value.trim(),
+      vehicle: { brand: els.brand.value.trim(), model: els.model.value.trim(), reg: els.reg.value.trim(), odo: els.odo.value.trim(), vin: els.vin.value.trim(), year: els.year.value.trim() },
+      completeness: {
+        regDoc: yesno('doc'),
+        keysCar: { has: els.keysCarHas.checked, qty: els.keysCar.value || 0 },
+        keysTank: { has: els.keysTankHas.checked, qty: els.keysTank.value || 0 },
+        license: yesno('lic'), triangle: yesno('tri'), jack: yesno('jack'), tools: yesno('tools'),
+        cable1515: yesno('c1515'), cable1577: yesno('c1577'), abs: yesno('abs'), dvr: yesno('dvr'), chains: yesno('chains'), lift: yesno('lift'),
+        other: els.other?.value?.trim() || '', cards: yesno('cards'), uta: yesno('uta'), nav: yesno('nav'), phone: yesno('phone'), boots: yesno('boots'), jacket: yesno('jacket'), pants: yesno('pants')
+      },
+      notes: els.notes.value.trim()
+    };
+  }
+
+  function updatePreview(){
+    const data = collectData();
+    els.numline.textContent = `№ ${data.actNumber || '—'} от ${data.date || '—'} ${data.time || ''}`;
+    els.p_driver.textContent = data.driver || '—';
+    els.p_vehicle.textContent = [data.vehicle.brand, data.vehicle.model].filter(Boolean).join(' ');
+    els.p_vin.textContent = data.vehicle.vin || '—';
+    els.p_reg.textContent = data.vehicle.reg || '—';
+    els.p_odo.textContent = data.vehicle.odo || '—';
+    els.p_year.textContent = data.vehicle.year || '—';
+
+    // Чек-лист
+    const c = data.completeness; const parts = [];
+    parts.push(`Рег. документ: ${c.regDoc||'—'}`);
+    parts.push(`Ключи авто: ${c.keysCar.has?('ДА, '+c.keysCar.qty+' шт'):'НЕТ'}`);
+    parts.push(`Ключи к бакам: ${c.keysTank.has?('ДА, '+c.keysTank.qty+' шт'):'НЕТ'}`);
+    ['license','triangle','jack','tools','cable1515','cable1577','abs','dvr','chains','lift','cards','uta','nav','phone','boots','jacket','pants'].forEach(k=>{
+      const title={license:'Лицензия',triangle:'Авар. треугольник',jack:'Домкрат+монтировка',tools:'Комплект ключей',cable1515:'Кабель 15‑15',cable1577:'Кабель 15‑7+7',abs:'Кабель ABS',dvr:'Регистратор',chains:'Цепи',lift:'Кабель гидроборта',cards:'Топливные/сервисные карты',uta:'UTA',nav:'Навигация',phone:'Телефон',boots:'Ботинки',jacket:'Куртка',pants:'Штаны'}[k];
+      parts.push(`${title}: ${c[k]||'—'}`);
+    });
+    els.p_checklist.innerHTML = parts.map(t=>`<div>• ${t}</div>`).join('');
+
+    // QR
+    els.qrcodeBox.innerHTML='';
+    new QRCode(els.qrcodeBox, { text: JSON.stringify(data), width: 128, height: 128, correctLevel: QRCode.CorrectLevel.M });
+  }
+  ['input','change'].forEach(ev=>document.addEventListener(ev, updatePreview));
+  updatePreview();
+
+  // PDF/Печать
+  els.print.onclick = ()=> window.print();
+  els.makepdf.onclick = async ()=>{
+    // Сливаем картинку + пометки в одно изображение и вклеиваем в превью
+    const merged=document.createElement('canvas');
+    const r=els.damageWrap.getBoundingClientRect(); merged.width=r.width; merged.height=r.height;
+    const c2=merged.getContext('2d'); if(els.damageImg.src) c2.drawImage(els.damageImg,0,0,merged.width,merged.height); c2.drawImage(els.damageCanvas,0,0,merged.width,merged.height);
+    const img=document.createElement('img'); img.src=merged.toDataURL('image/png'); img.style.display='block'; img.style.marginTop='8px';
+    els.p_damage.innerHTML=''; els.p_damage.appendChild(img);
+
+    const canvas = await html2canvas(els.preview, { scale: 2 });
+    const { jsPDF } = window.jspdf; const pdf = new jsPDF('p','pt','a4');
+    const pageW = pdf.internal.pageSize.getWidth();
+    const imgW = pageW - 40; const imgH = (canvas.height*imgW)/canvas.width;
+    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 20, 20, imgW, imgH);
+    pdf.save('Протокол_приема-передачи.pdf');
+  };
+
+  // Пример данных
+  els.fill.onclick = ()=>{
+    const now=new Date();
+    els.actNo.value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
+    els.date.value = now.toISOString().slice(0,10); els.time.value = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    els.driver.value='Иванов И.И.'; els.brand.value='Scania'; els.model.value='R500'; els.reg.value='A123AA'; els.vin.value='YS2R6X20001234567'; els.year.value='2021'; els.odo.value='152340';
+    document.querySelector('input[name="doc"][value="yes"]').checked=true;
+    document.querySelector('input[name="lic"][value="yes"]').checked=true; document.querySelector('input[name="tri"][value="yes"]').checked=true; document.querySelector('input[name="jack"][value="yes"]').checked=true;
+    document.querySelector('input[name="tools"][value="yes"]').checked=true; document.querySelector('input[name="c1515"][value="no"]').checked=true; document.querySelector('input[name="c1577"][value="yes"]').checked=true;
+    document.querySelector('input[name="abs"][value="yes"]').checked=true; document.querySelector('input[name="dvr"][value="no"]').checked=true; document.querySelector('input[name="chains"][value="no"]').checked=true; document.querySelector('input[name="lift"][value="yes"]').checked=true;
+    document.querySelector('input[name="cards"][value="yes"]').checked=true; document.querySelector('input[name="uta"][value="no"]').checked=true; document.querySelector('input[name="nav"][value="yes"]').checked=true; document.querySelector('input[name="phone"][value="yes"]').checked=true;
+    document.querySelector('input[name="boots"][value="yes"]').checked=true; document.querySelector('input[name="jacket"][value="yes"]').checked=true; document.querySelector('input[name="pants"][value="yes"]').checked=true;
+    els.keysCar.value=2; els.keysCarHas.checked=true; els.keysTank.value=1; els.keysTankHas.checked=true;
+    els.notes.value='Замечаний нет.';
+    updatePreview();
+  };
+</script>
+</body>
+</html>
